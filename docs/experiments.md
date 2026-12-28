@@ -811,101 +811,54 @@ The artifact model became the new primary modeling approach.
 
 ---
 
-# EXP-011 — Income + Commute Artifact Probe
+# EXP-011 — Income + Commute Artifacts (V2)
 
-**Status:** Single-split probe only — full 5-fold validation pending.
+**Status:** Completed in notebook 10. This supersedes the earlier single-split-only record.
 
-### Added Commute Features
+V2 retains V1's income features and adds exact 0.1 km commute keys and 1/5/10 km bins, with target and frequency encodings. The single-split probe improved from 0.945266 to 0.945390.
 
-Target encodings:
+The saved notebook records five outer folds:
 
-* Exact 0.1 km commute value
-* Commute floored to 1 km
-* Commute floored to 5 km
-* Commute floored to 10 km
+| Fold | V1 | V2 | 35% V1 / 65% V2 rank blend |
+| --- | ---: | ---: | ---: |
+| 1 | 0.944590 | 0.944651 | 0.944705 |
+| 2 | 0.945256 | 0.945348 | 0.945398 |
+| 3 | 0.946335 | 0.946441 | 0.946479 |
+| 4 | 0.945939 | 0.945979 | 0.946040 |
+| 5 | 0.945468 | 0.945624 | 0.945645 |
 
-Frequency encodings:
+- V2 mean fold ROC-AUC: 0.945609; fold standard deviation: 0.000603.
+- V2 OOF ROC-AUC: 0.945599254 (V1: 0.945510893).
+- V1/V2 prediction correlations: Pearson 0.998536, Spearman 0.998694.
+- The fixed 35/65 rank blend scored approximately 0.945646 on saved OOF outputs; blend weights were explored on the same OOF data, not a separate holdout.
+- Submission #006 was generated with 286,571 rows, aligned IDs and no missing predictions according to notebook output. The notebook records a public leaderboard ROC-AUC of **0.94589** (not independently checked against Kaggle).
 
-* Exact commute
-* 1 km bin
-* 5 km bin
-* 10 km bin
+## EXP-012 — Income digit and rounding artifacts (V3 / V3a)
 
-### Single-Split Comparison
+| Variant | OOF ROC-AUC | Decision |
+| --- | ---: | --- |
+| V2 income + commute | 0.945599254 | Retain |
+| V3 last-two-digit and rounding class | 0.945037995 | Reject: regression |
+| V3a rounding class only | 0.945597347 | Reject: negligible difference |
 
-Income artifacts V1:
+The saved notebook also explores small V3 ensemble weights, but the V1/V2 blend remains the selected submission. These additional exploratory comparisons do not establish an independent test improvement.
 
-**0.945266**
+## Final selection and closure
 
-Income + commute V2:
+- Best recorded standalone model: V2, OOF 0.945599254.
+- Selected ensemble: 35% V1 + 65% V2 percentile-rank blend, historical OOF approximately 0.945646.
+- Best recorded public score: 0.94589 (submission #006; notebook markdown, not an independently verified leaderboard record).
+- No additional tuning experiments are planned. The private leaderboard score and final rank are not established.
 
-**0.945390**
+### Reproduction audit (December 2026)
 
-Gain:
+The old experiment log was incomplete; the later results above were recovered from saved code outputs and Markdown in [notebook 10](../notebooks/10_synthetic_artifacts.ipynb).
 
-**+0.000124**
+The notebook is an exploratory record: its V2 loop reuses V1 accumulator names, without a visible fresh initialization immediately before the loop. Therefore the exact historical test prediction state cannot be reconstructed with certainty. The clean [reproduce_final.py](../reproduce_final.py) workflow uses separate, fresh OOF and test arrays for each variant, preserves the recorded feature families, outer/inner stratification, smoothing, LightGBM configuration and rank weights, and generates local CSVs. Four synthetic-data unit tests passed without LightGBM or the competition data. The full corrected pipeline has not been rerun, so historical figures are not claimed as reproduced by this script.
 
-Best iteration:
+### Limitations
 
-**881**
-
-### Commute Feature Usage
-
-Strong commute-related features included:
-
-* `TE_Commute_Exact`
-* `TE_Commute_Floor_1`
-* `FREQ_Commute_Exact`
-* `TE_Commute_Floor_5`
-* `FREQ_Commute_Floor_1`
-
-### Decision
-
-Promising enough for full 5-fold validation.
-
-No Kaggle submission has been created from V2 yet.
-
----
-
-# Current Model Leaderboard
-
-| Model                     | Local OOF / CV ROC-AUC | Public Kaggle ROC-AUC |
-| ------------------------- | ---------------------: | --------------------: |
-| Constant baseline         |               0.500000 |                     — |
-| Logistic Regression       |               0.938096 |                     — |
-| CatBoost                  |               0.941711 |              0.941560 |
-| LightGBM                  |               0.941770 |              0.941650 |
-| XGBoost                   |               0.941857 |                     — |
-| CatBoost + LightGBM Rank  |               0.941911 |              0.941690 |
-| Three-Model Rank Ensemble |               0.941988 |              0.941710 |
-| FE Three-Model Ensemble   |               0.942046 |                     — |
-| Income-Artifact LightGBM  |           **0.945511** |          **0.945800** |
-
-## Current Best Local Result
-
-**0.945511 OOF ROC-AUC**
-
-## Current Best Public Leaderboard Result
-
-**0.945800 ROC-AUC**
-
----
-
-# Next Experiment
-
-## Income + Commute Artifact V2 — Full 5-Fold Validation
-
-The next session will validate the promising single-split improvement from:
-
-**0.945266 → 0.945390**
-
-using the same nested 5-fold methodology used for the income-artifact model.
-
-If V2 improves full OOF performance, additional synthetic artifacts may then be tested individually for:
-
-* Age
-* Charging-station counts
-* Environmental concern
-* Number of cars owned
-
-Only features that improve leak-free cross-validation will be retained.
+- OOF features use inner-fold target mappings; validation/test target mappings use outer-training labels only. Label-free categorical levels are aligned across partitions as in the notebook.
+- Outer validation folds were also used for early stopping; repeated feature selection and blend tuning on OOF can make the reported gains optimistic.
+- Synthetic data artifacts may not generalize to actual EV buyers. This is a competition model, not a calibrated probability estimator or causal study.
+- Competition data and predictions remain local, subject to Kaggle terms. Public leaderboard scores are historical self-reported results.
