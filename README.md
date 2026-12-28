@@ -1,33 +1,53 @@
 # EV purchase prediction
 
-A machine-learning experiment series for the Kaggle Playground Series Season 6 Episode 9 binary classification task. The objective is to predict electric vehicle purchase probability, evaluated using ROC-AUC.
+A machine-learning competition study for Kaggle Playground Series Season 6 Episode 9, comparing binary classification models and investigating predictive signals in synthetic data.
 
-## Selected results
+## Results
 
-| Experiment | Local OOF / CV ROC-AUC | Public leaderboard ROC-AUC |
+| Experiment | Recorded CV / OOF ROC-AUC | Recorded public ROC-AUC |
 | --- | ---: | ---: |
 | Logistic regression baseline | 0.938096 | — |
 | XGBoost | 0.941857 | — |
 | Three-model rank ensemble | 0.941988 | 0.941710 |
-| Income-artifact LightGBM | 0.945511 | 0.945800 |
+| Income-artifact LightGBM (V1) | 0.945511 | 0.945800 |
+| Income + commute artifacts (V2) | 0.945599 | — |
+| V3 digit artifacts | 0.945038 | — |
+| V3a rounding only | 0.945597 | — |
+| Selected V1/V2 rank blend | **~0.945646** | **0.94589** |
 
-The best submitted result documented in the experiment log is **0.945800 public leaderboard ROC-AUC**. A subsequent income-and-commute artifact probe showed a small single-split gain but had not completed full five-fold validation.
+All scores are historical records from the experiment log and saved notebooks. Public scores are author-recorded, not independently verified on Kaggle; the private leaderboard score and final rank are not claimed. The strongest standalone model was V2. The selected submission uses a 35/65 percentile-rank blend of V1/V2.
 
-## Methodology
+## Method
 
-- Stratified validation and out-of-fold prediction.
+- Stratified five-fold validation, out-of-fold predictions and fold-isolated target encodings.
 - Logistic regression, CatBoost, LightGBM and XGBoost.
-- Feature engineering, rank blending and fold-isolated target encoding.
-- Experiments with synthetic numerical repetition; these signals may be specific to the competition's data-generation process and should not be assumed to generalize to real consumer data.
-- Negative results, including rejected source-data augmentation and target encoding experiments, are retained.
+- Numerical repetition and frequency features for exact and binned income/commute values.
+- Rank blending and comparison with ordinary feature engineering.
+- Negative results retained, including unsuccessful source-data augmentation and additional digit/rounding features.
 
-## Reproduce
+## Reproduce the final workflow
 
-Install the dependencies from `requirements.txt`, obtain competition data through Kaggle subject to its terms, and place the data in the locally ignored data directory. The numbered notebooks document the experiment sequence.
+Get the competition dataset directly from Kaggle after accepting its rules. Place `train.csv` and `test.csv` in `data/`. [Data instructions](data/README.md).
 
-- [Experiment notebooks](./notebooks/)
-- [Detailed experiment log and results](./docs/experiments.md)
+From the repository root, in an isolated Python environment:
 
-## Status
+```bash
+python -m pip install numpy pandas scikit-learn lightgbm
+python -m unittest -v test_reproduce_final.py
+python reproduce_final.py
+```
 
-Documented experimental snapshot, not a claim of a final competition rank or production model. The next recorded experiment is full cross-validation of the income-and-commute artifact features.
+The original environment freeze is in `requirements.txt`; it includes notebook and platform-specific packages. The minimal install above covers the clean workflow, but a fresh full-data dependency/runtime check is pending.
+
+The script writes local prediction and submission files beneath `outputs/`. It does not download data or submit to Kaggle.
+
+- [Final reproduction script](reproduce_final.py)
+- [Synthetic-data regression tests](test_reproduce_final.py)
+- [Original experiment notebooks](notebooks/)
+- [Complete experiment log and closure notes](docs/experiments.md)
+
+## Status and limitations
+
+The experiment series is frozen. Four synthetic-data unit tests passed on the reconstructed workflow, including fold isolation and independent prediction buffers. No new full-data training was performed in the closure review. The historical exploratory notebook reuses accumulator names across experiments; the cleaned workflow initializes each independently, but its scores have not been compared with the historic ones.
+
+OOF estimates are not independent of early stopping and repeated model/weight selection. Generator-specific artifacts may not transfer to real consumer behavior. Rank scores are not calibrated purchase probabilities. Competition data and predictions are excluded and subject to their original terms.
